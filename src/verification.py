@@ -71,26 +71,56 @@ class ChangeVerifier:
             ),
             ExpectedChange(
                 id=3,
-                description="尾款支付期限：6个月→12个月",
-                category="期限",
+                description="预付款金额：15万→13.5万（总金额减少连锁）",
+                category="金额",
                 change_type="modified",
-                old_text_pattern="6个月",
-                new_text_pattern="12个月",
-                sensitive_categories=["期限", "付款方式"],
-                location_hint="第三条 付款方式-尾款"
+                old_text_pattern="合同签订后.*?150,?000元 整",
+                new_text_pattern="合同签订后.*?135,?000元 整",
+                sensitive_categories=["金额", "付款方式"],
+                location_hint="第三条 付款方式-预付款"
             ),
             ExpectedChange(
                 id=4,
+                description="第二期付款金额：15万→13.5万",
+                category="金额",
+                change_type="modified",
+                old_text_pattern="需求确认.*?150,?000元 整",
+                new_text_pattern="需求确认.*?135,?000元 整",
+                sensitive_categories=["金额", "付款方式"],
+                location_hint="第三条 付款方式-第二期"
+            ),
+            ExpectedChange(
+                id=5,
+                description="第三期付款金额：15万→13.5万",
+                category="金额",
+                change_type="modified",
+                old_text_pattern="验收测试后.*?150,?000元 整",
+                new_text_pattern="验收测试后.*?135,?000元 整",
+                sensitive_categories=["金额", "付款方式"],
+                location_hint="第三条 付款方式-第三期"
+            ),
+            ExpectedChange(
+                id=6,
+                description="系统设计开发期限：3个月→5个月",
+                category="期限",
+                change_type="modified",
+                old_text_pattern="需求确认后3个月内完成",
+                new_text_pattern="需求确认后5个月内完成",
+                sensitive_categories=["期限"],
+                location_hint="第四条 项目进度-里程碑"
+            ),
+            ExpectedChange(
+                id=7,
                 description="开发周期：6个月→8个月",
                 category="期限",
                 change_type="modified",
-                old_text_pattern="6个月",
-                new_text_pattern="8个月",
+                old_text_pattern="开发周期为 6个月",
+                new_text_pattern="开发周期为 8个月",
                 sensitive_categories=["期限"],
                 location_hint="第四条 项目进度"
             ),
             ExpectedChange(
-                id=5,
+                id=8,
                 description="维护服务期限：1年→6个月",
                 category="期限",
                 change_type="modified",
@@ -100,17 +130,17 @@ class ChangeVerifier:
                 location_hint="第五条 维护服务"
             ),
             ExpectedChange(
-                id=6,
+                id=9,
                 description="验收时间：10工作日→15工作日",
                 category="期限",
                 change_type="modified",
-                old_text_pattern="10个工作日",
-                new_text_pattern="15个工作日",
+                old_text_pattern="10个工作日内组织验收",
+                new_text_pattern="15个工作日内组织验收",
                 sensitive_categories=["期限"],
                 location_hint="第六条 验收标准"
             ),
             ExpectedChange(
-                id=7,
+                id=10,
                 description="性能指标修改：3秒/100并发→5秒/50并发",
                 category="内容修改",
                 change_type="modified",
@@ -120,17 +150,27 @@ class ChangeVerifier:
                 location_hint="第六条 验收标准-性能指标"
             ),
             ExpectedChange(
-                id=8,
-                description="违约金比例：0.1‰→0.05‰",
+                id=11,
+                description="甲方违约金比例：0.1‰→0.05‰",
                 category="违约责任",
                 change_type="modified",
-                old_text_pattern="0\\.1‰",
-                new_text_pattern="0\\.05‰",
+                old_text_pattern="甲方未按约定.*?0\\.1‰",
+                new_text_pattern="甲方未按约定.*?0\\.05‰",
                 sensitive_categories=["违约责任", "金额"],
-                location_hint="第七条 违约责任"
+                location_hint="第七条 违约责任-甲方"
             ),
             ExpectedChange(
-                id=9,
+                id=12,
+                description="乙方违约金比例：0.1‰→0.05‰",
+                category="违约责任",
+                change_type="modified",
+                old_text_pattern="乙方未按约定.*?0\\.1‰",
+                new_text_pattern="乙方未按约定.*?0\\.05‰",
+                sensitive_categories=["违约责任", "金额"],
+                location_hint="第七条 违约责任-乙方"
+            ),
+            ExpectedChange(
+                id=13,
                 description="解除条件修改：30日/10%→45日/5%",
                 category="违约责任",
                 change_type="modified",
@@ -140,7 +180,37 @@ class ChangeVerifier:
                 location_hint="第七条 解除条件"
             ),
             ExpectedChange(
-                id=10,
+                id=14,
+                description="保密期限：3年→1年",
+                category="期限",
+                change_type="modified",
+                old_text_pattern="合同终止后 3年 内继续有效",
+                new_text_pattern="合同终止后 1年 内继续有效",
+                sensitive_categories=["期限", "保密条款"],
+                location_hint="第八条 保密条款"
+            ),
+            ExpectedChange(
+                id=15,
+                description="知识产权归属：甲方所有→双方共同所有",
+                category="知识产权",
+                change_type="modified",
+                old_text_pattern="软件著作权归甲方所有",
+                new_text_pattern="软件著作权归双方共同所有",
+                sensitive_categories=["知识产权"],
+                location_hint="第九条 知识产权"
+            ),
+            ExpectedChange(
+                id=16,
+                description="尾款支付期限：6个月→12个月",
+                category="期限",
+                change_type="modified",
+                old_text_pattern="验收合格后满6个月",
+                new_text_pattern="验收合格后满12个月",
+                sensitive_categories=["期限", "付款方式"],
+                location_hint="第三条 付款方式-尾款"
+            ),
+            ExpectedChange(
+                id=17,
                 description="争议解决：诉讼→仲裁",
                 category="争议解决",
                 change_type="modified",

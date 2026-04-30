@@ -35,9 +35,10 @@ class TextComparer:
         except ImportError:
             raise ImportError("diff-match-patch not installed. Run: pip install diff-match-patch")
         
-        self.match_threshold = 0.6
+        self.match_threshold = 0.35
         self.gap_penalty = -0.3
         self.exact_match_bonus = 1.5
+        self.min_change_ratio = 0.02
     
     def _clean_text_for_comparison(self, text: str) -> str:
         if not text:
@@ -45,6 +46,41 @@ class TextComparer:
         pattern = r'[，。、；：""\'\'（）【】《》！？,.\s]+'
         text = re.sub(pattern, ' ', text)
         return text.strip()
+    
+    def _extract_semantic_keywords(self, text: str) -> set:
+        if not text:
+            return set()
+        keywords = re.findall(r'[\u4e00-\u9fa5]+|\d+(?:\.\d+)?%?|[a-zA-Z]+', text)
+        return set(k for k in keywords if len(k) > 1 or k.isdigit())
+    
+    def _has_substantive_change(self, old_text: str, new_text: str) -> bool:
+        clean_old = self._clean_text_for_comparison(old_text)
+        clean_new = self._clean_text_for_comparison(new_text)
+        
+        if clean_old == clean_new:
+            return False
+        
+        if not clean_old and not clean_new:
+            return False
+        
+        if clean_old and not clean_new:
+            return True
+        if not clean_old and clean_new:
+            return True
+        
+        old_keywords = self._extract_semantic_keywords(clean_old)
+        new_keywords = self._extract_semantic_keywords(clean_new)
+        
+        if old_keywords != new_keywords:
+            return True
+        
+        old_digits = set(re.findall(r'\d+(?:\.\d+)?%?', old_text or ""))
+        new_digits = set(re.findall(r'\d+(?:\.\d+)?%?', new_text or ""))
+        
+        if old_digits != new_digits:
+            return True
+        
+        return len(clean_old) != len(clean_new)
     
     def _compute_similarity(self, text1: str, text2: str) -> float:
         clean1 = self._clean_text_for_comparison(text1)
@@ -334,7 +370,188 @@ class TextComparer:
                 return (float('inf'), 'z')
         
         results.sort(key=sort_key)
+        
+        results = self._post_process_results(results, old_info, new_info)
+        
         return results
+    
+    def _post_process_results(
+        self,
+        results: List[Dict[str, Any]],
+        old_info: List[ParagraphInfo],
+        new_info: List[ParagraphInfo]
+    ) -> List[Dict[str, Any]]:
+        results = self._merge_delete_insert_pairs(results)
+        
+        results = self._filter_insubstantial_changes(results)
+        
+        results = self._deduplicate_results(results)
+        
+        return results
+    
+    def _compute_semantic_similarity(self, text1: str, text2: str) -> float:
+        clean1 = self._clean_text_for_comparison(text1)
+        clean2 = self._clean_text_for_comparison(text2)
+        
+        if not clean1 or not clean2:
+            return 0.0
+        
+        if clean1 == clean2:
+            return 1.0
+        
+        keywords1 = self._extract_semantic_keywords(clean1)
+        keywords2 = self._extract_semantic_keywords(clean2)
+        
+        if not keywords1 or not keywords2:
+            return 0.0
+        
+        intersection = keywords1 & keywords2
+        union = keywords1 | keywords2
+        
+        jaccard = len(intersection) / len(union) if union else 0.0
+        
+        diffs = self.dmp.diff_main(clean1, clean2)
+        self.dmp.diff_cleanupSemantic(diffs)
+        total_chars = sum(len(text) for op, text in diffs)
+        same_chars = sum(len(text) for op, text in diffs if op == 0)
+        char_similarity = same_chars / total_chars if total_chars > 0 else 0.0
+        
+        combined = (jaccard * 0.6) + (char_similarity * 0.4)
+        
+        return combined
+    
+    def _merge_delete_insert_pairs(self, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if len(results) < 2:
+            return results
+        
+        unchanged = [r for r in results if r['type'] == ChangeType.UNCHANGED]
+        modified = [r for r in results if r['type'] == ChangeType.MODIFIED]
+        deleted = [r for r in results if r['type'] == ChangeType.DELETED]
+        inserted = [r for r in results if r['type'] == ChangeType.INSERTED]
+        
+        merged_modified = list(modified)
+        matched_deleted = set()
+        matched_inserted = set()
+        
+        for d_idx, d in enumerate(deleted):
+            best_match = None
+            best_score = 0.0
+            
+            for i_idx, i in enumerate(inserted):
+                if i_idx in matched_inserted:
+                    continue
+                
+                similarity = self._compute_semantic_similarity(
+                    d['old_text'] or "",
+                    i['new_text'] or ""
+                )
+                
+                if similarity > best_score and similarity > self.match_threshold:
+                    best_score = similarity
+                    best_match = (i_idx, i)
+            
+            if best_match:
+                i_idx, i = best_match
+                matched_deleted.add(d_idx)
+                matched_inserted.add(i_idx)
+                
+                merged_change = {
+                    'type': ChangeType.MODIFIED,
+                    'old_id': d['old_id'],
+                    'new_id': i['new_id'],
+                    'old_text': d['old_text'],
+                    'new_text': i['new_text'],
+                    'similarity': best_score,
+                    'char_diffs': self._get_character_diff(
+                        d['old_text'] or "",
+                        i['new_text'] or ""
+                    ),
+                    'old_index': d['old_index'],
+                    'new_index': i['new_index']
+                }
+                merged_modified.append(merged_change)
+        
+        remaining_deleted = [d for idx, d in enumerate(deleted) if idx not in matched_deleted]
+        remaining_inserted = [i for idx, i in enumerate(inserted) if idx not in matched_inserted]
+        
+        final_results = unchanged + merged_modified + remaining_deleted + remaining_inserted
+        
+        def sort_key(result):
+            old_idx = result.get('old_index')
+            new_idx = result.get('new_index')
+            
+            if old_idx is not None and new_idx is not None:
+                return (old_idx, 'm')
+            elif old_idx is not None:
+                return (old_idx, 'd')
+            elif new_idx is not None:
+                return (new_idx, 'i')
+            else:
+                return (float('inf'), 'z')
+        
+        final_results.sort(key=sort_key)
+        
+        return final_results
+    
+    def _filter_insubstantial_changes(self, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        filtered = []
+        
+        for result in results:
+            change_type = result['type']
+            
+            if change_type == ChangeType.UNCHANGED:
+                filtered.append(result)
+                continue
+            
+            if change_type == ChangeType.MODIFIED:
+                old_text = result.get('old_text') or ""
+                new_text = result.get('new_text') or ""
+                
+                if self._has_substantive_change(old_text, new_text):
+                    filtered.append(result)
+                else:
+                    unchanged_result = result.copy()
+                    unchanged_result['type'] = ChangeType.UNCHANGED
+                    filtered.append(unchanged_result)
+                continue
+            
+            if change_type == ChangeType.DELETED:
+                old_text = result.get('old_text') or ""
+                clean_old = self._clean_text_for_comparison(old_text)
+                if clean_old:
+                    filtered.append(result)
+                continue
+            
+            if change_type == ChangeType.INSERTED:
+                new_text = result.get('new_text') or ""
+                clean_new = self._clean_text_for_comparison(new_text)
+                if clean_new:
+                    filtered.append(result)
+                continue
+        
+        return filtered
+    
+    def _deduplicate_results(self, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        seen = set()
+        deduplicated = []
+        
+        for result in results:
+            change_type = result['type']
+            
+            if change_type == ChangeType.MODIFIED:
+                key = ('modified', result.get('old_text'), result.get('new_text'))
+            elif change_type == ChangeType.DELETED:
+                key = ('deleted', result.get('old_text'))
+            elif change_type == ChangeType.INSERTED:
+                key = ('inserted', result.get('new_text'))
+            else:
+                key = ('unchanged', result.get('old_text'), result.get('new_text'))
+            
+            if key not in seen:
+                seen.add(key)
+                deduplicated.append(result)
+        
+        return deduplicated
     
     def get_change_statistics(self, comparison_results: List[Dict[str, Any]]) -> Dict[str, int]:
         stats = {

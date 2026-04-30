@@ -67,6 +67,28 @@ class FileParser:
             '.pdf': PdfParser()
         }
     
+    def _deduplicate_paragraphs(self, paragraphs: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+        seen_texts = set()
+        seen_pids = set()
+        result = []
+        
+        for pid, text in paragraphs:
+            if pid in seen_pids:
+                continue
+            
+            clean_text = text.strip()
+            if not clean_text:
+                continue
+            
+            if clean_text in seen_texts:
+                continue
+            
+            seen_pids.add(pid)
+            seen_texts.add(clean_text)
+            result.append((pid, text))
+        
+        return result
+    
     def parse(self, file_path: str) -> List[Tuple[str, str]]:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"File not found: {file_path}")
@@ -76,7 +98,8 @@ class FileParser:
         if ext not in self.parsers:
             raise ValueError(f"Unsupported file format: {ext}. Supported: .docx, .pdf")
         
-        return self.parsers[ext].parse(file_path)
+        paragraphs = self.parsers[ext].parse(file_path)
+        return self._deduplicate_paragraphs(paragraphs)
     
     def get_plain_text(self, file_path: str) -> str:
         paragraphs = self.parse(file_path)
