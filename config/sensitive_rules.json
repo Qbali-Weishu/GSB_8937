@@ -1,0 +1,260 @@
+{
+  "rules": [
+    {
+      "category": "金额",
+      "description": "涉及合同金额、价款、费用等金钱相关的条款",
+      "priority": 1,
+      "patterns": [
+        {
+          "type": "regex",
+          "pattern": "[￥¥$€£]\\s*[\\d,]+\\.?\\d*",
+          "description": "货币符号开头的金额"
+        },
+        {
+          "type": "regex",
+          "pattern": "[\\d,]+\\.?\\d*\\s*[元万仟佰拾亿角分圆]",
+          "description": "数字+中文单位的金额"
+        },
+        {
+          "type": "regex",
+          "pattern": "人民币\\s*[\\d,]+\\.?\\d*\\s*[元万仟佰拾亿角分圆]?",
+          "description": "人民币开头的金额"
+        },
+        {
+          "type": "keyword",
+          "keywords": ["金额", "价款", "总金额", "单价", "定金", "违约金", "赔偿金", "费用", "货款", "报酬", "服务费", "咨询费"],
+          "description": "金额相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "\\d+\\s*%\\s*(违约金|比例|费率|利率)",
+          "description": "百分比形式的金额比例"
+        }
+      ]
+    },
+    {
+      "category": "期限",
+      "description": "涉及时间期限、履行期限、有效期等时间相关的条款",
+      "priority": 1,
+      "patterns": [
+        {
+          "type": "regex",
+          "pattern": "\\d{4}年\\d{1,2}月\\d{1,2}日",
+          "description": "完整日期格式"
+        },
+        {
+          "type": "regex",
+          "pattern": "\\d{4}/\\d{1,2}/\\d{1,2}",
+          "description": "斜杠分隔的日期"
+        },
+        {
+          "type": "regex",
+          "pattern": "\\d{4}-\\d{1,2}-\\d{1,2}",
+          "description": "横杠分隔的日期"
+        },
+        {
+          "type": "regex",
+          "pattern": "\\d{1,2}\\s*[天日周月年季度]\\s*[内内期限期]",
+          "description": "时间段描述"
+        },
+        {
+          "type": "keyword",
+          "keywords": ["有效期", "履行期限", "交付期限", "付款期限", "工期", "期限", "截止", "截至", "到期", "届满", "提前", "顺延"],
+          "description": "期限相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "自[本合同协议签订生效之日起起]?\\s*\\d{1,4}\\s*[年日月天周季度]",
+          "description": "起算时间描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "于\\s*\\d{4}年\\d{1,2}月\\d{1,2}日\\s*前",
+          "description": "截止时间描述"
+        }
+      ]
+    },
+    {
+      "category": "违约责任",
+      "description": "涉及违约责任、赔偿责任、免责等责任相关的条款",
+      "priority": 1,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["违约责任", "违约方", "违约金", "赔偿金", "损害赔偿", "迟延履行", "逾期", "滞纳金", "缔约过失", "根本违约", "预期违约", "不可抗力", "免责条款", "责任限制", "连带责任", "补充责任", "过错责任", "严格责任"],
+          "description": "违约责任相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "每逾期.*?[日天].*?支付.*?[违约金滞纳金]",
+          "description": "逾期违约金描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "解除合同.*?违约金",
+          "description": "解除合同违约金"
+        }
+      ]
+    },
+    {
+      "category": "权利义务",
+      "description": "涉及各方权利义务分配的条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["权利义务", "甲方.*?义务", "乙方.*?义务", "甲方.*?权利", "乙方.*?权利", "双方.*?权利", "双方.*?义务", "各方.*?权利", "各方.*?义务", "有权", "义务", "责任", "职责"],
+          "description": "权利义务相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "(甲方|乙方|双方|各方)\\s*[应应当须需应承担]",
+          "description": "义务描述句式"
+        },
+        {
+          "type": "regex",
+          "pattern": "(甲方|乙方|双方|各方)\\s*[有有权享有可以]",
+          "description": "权利描述句式"
+        }
+      ]
+    },
+    {
+      "category": "付款方式",
+      "description": "涉及付款方式、支付条件等付款相关的条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["付款方式", "支付方式", "分期付款", "一次性付款", "预付款", "首付款", "尾款", "结算方式", "银行转账", "现金支付", "承兑汇票", "信用证", "支票", "汇款", "转账"],
+          "description": "付款方式相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "第\\d+[次期期].*?支付",
+          "description": "分期支付描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "支付.*?[比例%]",
+          "description": "比例支付描述"
+        }
+      ]
+    },
+    {
+      "category": "解除终止",
+      "description": "涉及合同解除、终止条件等条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["解除合同", "终止合同", "合同解除", "合同终止", "解除权", "终止权", "提前解除", "提前终止", "解除条件", "终止条件", "无效", "撤销", "解除", "终止"],
+          "description": "解除终止相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "有下列情形.*?可以解除",
+          "description": "解除条件描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "发生.*?不可抗力.*?解除",
+          "description": "不可抗力解除"
+        }
+      ]
+    },
+    {
+      "category": "保证担保",
+      "description": "涉及保证、担保、抵押等担保相关的条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["保证", "担保", "抵押", "质押", "留置", "定金", "保证人", "担保人", "担保方", "保证期间", "担保范围", "连带责任保证", "一般保证", "抵押权", "质权", "担保物"],
+          "description": "保证担保相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "为.*?提供.*?[保证担保]",
+          "description": "提供保证担保描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "承担.*?[连带保证一般保证]责任",
+          "description": "保证责任描述"
+        }
+      ]
+    },
+    {
+      "category": "保密条款",
+      "description": "涉及保密义务、竞业限制等保密相关的条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["保密", "保密条款", "保密义务", "保密期限", "保密范围", "商业秘密", "技术秘密", "保密协议", "竞业限制", "不披露", "保密信息", "机密", "涉密"],
+          "description": "保密相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "不得向第三方.*?[泄露披露]",
+          "description": "不得泄露描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "保密义务.*?[继续有效]?",
+          "description": "保密义务延续"
+        }
+      ]
+    },
+    {
+      "category": "争议解决",
+      "description": "涉及争议解决方式、管辖法院等条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["争议解决", "管辖", "法院", "仲裁", "诉讼", "协商", "调解", "人民法院", "仲裁委员会", "仲裁委"],
+          "description": "争议解决相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "向.*?[人民法院仲裁委员会].*?[起诉提起诉讼申请仲裁]",
+          "description": "管辖描述"
+        },
+        {
+          "type": "regex",
+          "pattern": "由.*?[人民法院仲裁委员会].*?管辖",
+          "description": "管辖归属描述"
+        }
+      ]
+    },
+    {
+      "category": "知识产权",
+      "description": "涉及著作权、专利、商标等知识产权条款",
+      "priority": 2,
+      "patterns": [
+        {
+          "type": "keyword",
+          "keywords": ["知识产权", "著作权", "版权", "专利", "商标", "软件著作权", "技术秘密", "技术方案", "源代码", "文档", "所有", "归属", "使用许可"],
+          "description": "知识产权相关关键词"
+        },
+        {
+          "type": "regex",
+          "pattern": "著作权.*?[归属于]",
+          "description": "著作权归属"
+        },
+        {
+          "type": "regex",
+          "pattern": "知识产权.*?所有",
+          "description": "知识产权所有"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "ignore_punctuation": true,
+    "ignore_whitespace": true,
+    "case_sensitive": false,
+    "min_match_length": 2
+  }
+}
