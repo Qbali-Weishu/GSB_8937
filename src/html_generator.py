@@ -68,7 +68,7 @@ class HtmlGenerator:
     ) -> str:
         categories = set()
         for term in old_terms + new_terms:
-            categories.add(term.category.value)
+            categories.add(term.category)
         
         if not categories:
             return ""

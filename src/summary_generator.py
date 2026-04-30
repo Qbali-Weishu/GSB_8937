@@ -54,7 +54,7 @@ class SummaryGenerator:
             
             categories = set()
             for term in old_terms + new_terms:
-                categories.add(term.category.value)
+                categories.add(term.category)
             
             summary = ChangeSummary(
                 change_type=change_type,
